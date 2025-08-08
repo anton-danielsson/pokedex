@@ -3,7 +3,10 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"io"
+	"net/http"
 	"os"
+	"pokedexcli/internal/pokeapi"
 	"pokedexcli/internal/pokecache"
 	"strings"
 	"time"
@@ -31,19 +34,66 @@ func cleanInput(text string) []string {
 	return words
 }
 
-func commandMap(c *config) error {
-	if c.next != nil {
-		return printLocations(*c.next, c)
-	} else {
-		return printLocations("https://pokeapi.co/api/v2/location-area/", c)
+func getData(url string, c *pokecache.Cache) (data []byte, err error) {
+	data, hasCache := c.Get(url)
+
+	if !hasCache {
+		res, err := http.Get(url)
+		if err != nil {
+			return nil, fmt.Errorf("Get failed with: %e", err)
+		}
+		defer res.Body.Close()
+		newData, err := io.ReadAll(res.Body)
+
+		if err != nil {
+			return nil, fmt.Errorf("Failed to read body: %e", err)
+		}
+		c.Add(url, newData)
+		data = newData
 	}
+
+	return data, nil
+}
+
+func commandMap(c *config) error {
+	url := ""
+	if c.next != nil {
+		url = *c.next
+	} else {
+		url = "https://pokeapi.co/api/v2/location-area/"
+	}
+
+	data, err := getData(url, &c.cache)
+	if err != nil {
+		return err
+	}
+
+	locs, err := pokeapi.ParseLocations(data)
+	if err != nil {
+		return err
+	}
+
+	c.prev = locs.Previous
+	c.next = locs.Next
+	pokeapi.PrintLocations(&locs)
+
+	return err
 }
 
 func commandMapBack(c *config) error {
 	if c.prev != nil {
-		return printLocations(*c.prev, c)
+		data, err := getData(*c.prev, &c.cache)
+		locs, err := pokeapi.ParseLocations(data)
+		if err != nil {
+			return err
+		}
+		c.prev = locs.Previous
+		c.next = locs.Next
+		pokeapi.PrintLocations(&locs)
+		return err
 	} else {
 		fmt.Println("you're on the first page")
+		c.next = nil
 		return nil
 	}
 }
