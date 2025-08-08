@@ -2,7 +2,9 @@ package main
 
 import (
 	"bufio"
+	"encoding/json"
 	"fmt"
+	"net/http"
 	"os"
 	"strings"
 )
@@ -10,7 +12,12 @@ import (
 type cliCommand struct {
 	name        string
 	description string
-	callback    func() error
+	callback    func(*config) error
+}
+
+type config struct {
+	next *string
+	prev *string
 }
 
 func cleanInput(text string) []string {
@@ -23,13 +30,53 @@ func cleanInput(text string) []string {
 	return words
 }
 
-func commandExit() error {
+func printLocations(url string, c *config) error {
+	res, err := http.Get(url)
+
+	if err != nil {
+		return fmt.Errorf("Get failed with: %e", err)
+	}
+	defer res.Body.Close()
+
+	locations := pokeLocation{}
+
+	if err := json.NewDecoder(res.Body).Decode(&locations); err != nil {
+		return fmt.Errorf("json decode failed with: %e", err)
+	}
+
+	for _, loc := range locations.Results {
+		fmt.Println(loc.Name)
+	}
+
+	c.next = locations.Next
+	c.prev = locations.Previous
+
+	return nil
+}
+
+func commandMap(c *config) error {
+	if c.next != nil {
+		return printLocations(*c.next, c)
+	} else {
+		return printLocations("https://pokeapi.co/api/v2/location/", c)
+	}
+}
+
+func commandMapBack(c *config) error {
+	if c.prev != nil {
+		return printLocations(*c.prev, c)
+	} else {
+		return printLocations("https://pokeapi.co/api/v2/location/", c)
+	}
+}
+
+func commandExit(c *config) error {
 	fmt.Println("Closing the Pokedex... Goodbye!")
 	os.Exit(0)
 	return nil
 }
 
-func commandHelp() error {
+func commandHelp(c *config) error {
 	fmt.Println("Welcome to the Pokedex!")
 	fmt.Println("Usage:")
 	fmt.Println("")
@@ -46,6 +93,16 @@ func getCommands() map[string]cliCommand {
 			description: "Exit the Pokedex",
 			callback:    commandExit,
 		},
+		"map": {
+			name:        "map",
+			description: "Next map",
+			callback:    commandMap,
+		},
+		"mapb": {
+			name:        "mapb",
+			description: "Prev map",
+			callback:    commandMapBack,
+		},
 		"help": {
 			name:        "help",
 			description: "Displays a help message",
@@ -55,8 +112,20 @@ func getCommands() map[string]cliCommand {
 	return commands
 }
 
+type pokeLocation struct {
+	Count    int     `json:"count"`
+	Next     *string `json:"next"`
+	Previous *string `json:"previous"`
+	Results  []struct {
+		Name string `json:"name"`
+		URL  string `json:"url"`
+	} `json:"results"`
+}
+
 func main() {
 	scanner := bufio.NewScanner(os.Stdin)
+
+	c := config{}
 
 	for {
 		fmt.Print("Pokedex > ")
@@ -75,7 +144,7 @@ func main() {
 			continue
 		}
 
-		if err := fun.callback(); err != nil {
+		if err := fun.callback(&c); err != nil {
 			fmt.Println(err)
 		}
 	}
