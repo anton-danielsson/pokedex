@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 )
 
@@ -17,16 +18,26 @@ type pokeLocation struct {
 }
 
 func printLocations(url string, c *config) error {
-	res, err := http.Get(url)
+	data, hasCache := c.cache.Get(url)
 
-	if err != nil {
-		return fmt.Errorf("Get failed with: %e", err)
+	if !hasCache {
+		res, err := http.Get(url)
+		if err != nil {
+			return fmt.Errorf("Get failed with: %e", err)
+		}
+		defer res.Body.Close()
+		newData, err := io.ReadAll(res.Body)
+
+		if err != nil {
+			return fmt.Errorf("Failed to read body: %e", err)
+		}
+		c.cache.Add(url, newData)
+		data = newData
 	}
-	defer res.Body.Close()
 
 	locations := pokeLocation{}
 
-	if err := json.NewDecoder(res.Body).Decode(&locations); err != nil {
+	if err := json.Unmarshal(data, &locations); err != nil {
 		return fmt.Errorf("json decode failed with: %e", err)
 	}
 

@@ -4,7 +4,9 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"pokedexcli/internal/pokecache"
 	"strings"
+	"time"
 )
 
 type cliCommand struct {
@@ -14,8 +16,9 @@ type cliCommand struct {
 }
 
 type config struct {
-	next *string
-	prev *string
+	next  *string
+	prev  *string
+	cache pokecache.Cache
 }
 
 func cleanInput(text string) []string {
@@ -91,6 +94,8 @@ func main() {
 	scanner := bufio.NewScanner(os.Stdin)
 
 	c := config{}
+
+	c.cache = *pokecache.NewCache(7 * time.Second)
 
 	for {
 		fmt.Print("Pokedex > ")
