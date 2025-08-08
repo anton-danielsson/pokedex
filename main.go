@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -15,7 +16,7 @@ import (
 type cliCommand struct {
 	name        string
 	description string
-	callback    func(*config) error
+	callback    func(parameter string, c *config) error
 }
 
 type config struct {
@@ -33,6 +34,8 @@ func cleanInput(text string) []string {
 
 	return words
 }
+
+const baseurl = "https://pokeapi.co/api/v2/"
 
 func getData(url string, c *pokecache.Cache) (data []byte, err error) {
 	data, hasCache := c.Get(url)
@@ -55,12 +58,32 @@ func getData(url string, c *pokecache.Cache) (data []byte, err error) {
 	return data, nil
 }
 
-func commandMap(c *config) error {
+func commandExplore(parameter string, c *config) error {
+	if len(parameter) == 0 {
+		return errors.New("Must provide a location to explore")
+	}
+	url := baseurl + "location-area/" + parameter
+	data, err := getData(url, &c.cache)
+	if err != nil {
+		return err
+	}
+
+	encounter, err := pokeapi.ParseEncounter(data)
+	if err != nil {
+		return err
+	}
+
+	pokeapi.PrintEncounter(&encounter)
+
+	return nil
+}
+
+func commandMap(parameter string, c *config) error {
 	url := ""
 	if c.next != nil {
 		url = *c.next
 	} else {
-		url = "https://pokeapi.co/api/v2/location-area/"
+		url = baseurl + "location-area/"
 	}
 
 	data, err := getData(url, &c.cache)
@@ -80,7 +103,7 @@ func commandMap(c *config) error {
 	return err
 }
 
-func commandMapBack(c *config) error {
+func commandMapBack(parameter string, c *config) error {
 	if c.prev != nil {
 		data, err := getData(*c.prev, &c.cache)
 		locs, err := pokeapi.ParseLocations(data)
@@ -98,13 +121,13 @@ func commandMapBack(c *config) error {
 	}
 }
 
-func commandExit(c *config) error {
+func commandExit(parameter string, c *config) error {
 	fmt.Println("Closing the Pokedex... Goodbye!")
 	os.Exit(0)
 	return nil
 }
 
-func commandHelp(c *config) error {
+func commandHelp(parameter string, c *config) error {
 	fmt.Println("Welcome to the Pokedex!")
 	fmt.Println("Usage:")
 	fmt.Println("")
@@ -120,6 +143,11 @@ func getCommands() map[string]cliCommand {
 			name:        "exit",
 			description: "Exit the Pokedex",
 			callback:    commandExit,
+		},
+		"explore": {
+			name:        "explore",
+			description: "Explore a given map by name",
+			callback:    commandExplore,
 		},
 		"map": {
 			name:        "map",
@@ -152,8 +180,12 @@ func main() {
 
 		scanner.Scan()
 		input := cleanInput(scanner.Text())
+		parameter := ""
 		if len(input) == 0 {
 			continue
+		}
+		if len(input) > 1 {
+			parameter = input[1]
 		}
 		command := input[0]
 
@@ -164,7 +196,7 @@ func main() {
 			continue
 		}
 
-		if err := fun.callback(&c); err != nil {
+		if err := fun.callback(parameter, &c); err != nil {
 			fmt.Println(err)
 		}
 	}
