@@ -3,7 +3,19 @@ package pokeapi
 import (
 	"encoding/json"
 	"fmt"
+	"math/rand"
 )
+
+type Pokemon struct {
+	BaseExperience         int    `json:"base_experience"`
+	Height                 int    `json:"height"`
+	ID                     int    `json:"id"`
+	IsDefault              bool   `json:"is_default"`
+	LocationAreaEncounters string `json:"location_area_encounters"`
+	Name                   string `json:"name"`
+	Order                  int    `json:"order"`
+	Weight                 int    `json:"weight"`
+}
 
 type PokeLocation struct {
 	Count    int     `json:"count"`
@@ -16,55 +28,17 @@ type PokeLocation struct {
 }
 
 type PokeEncounter struct {
-	EncounterMethodRates []struct {
-		EncounterMethod struct {
-			Name string `json:"name"`
-			URL  string `json:"url"`
-		} `json:"encounter_method"`
-		VersionDetails []struct {
-			Rate    int `json:"rate"`
-			Version struct {
-				Name string `json:"name"`
-				URL  string `json:"url"`
-			} `json:"version"`
-		} `json:"version_details"`
-	} `json:"encounter_method_rates"`
-	GameIndex int `json:"game_index"`
-	ID        int `json:"id"`
-	Location  struct {
+	ID       int `json:"id"`
+	Location struct {
 		Name string `json:"name"`
 		URL  string `json:"url"`
 	} `json:"location"`
-	Name  string `json:"name"`
-	Names []struct {
-		Language struct {
-			Name string `json:"name"`
-			URL  string `json:"url"`
-		} `json:"language"`
-		Name string `json:"name"`
-	} `json:"names"`
+	Name              string `json:"name"`
 	PokemonEncounters []struct {
 		Pokemon struct {
 			Name string `json:"name"`
 			URL  string `json:"url"`
 		} `json:"pokemon"`
-		VersionDetails []struct {
-			EncounterDetails []struct {
-				Chance          int           `json:"chance"`
-				ConditionValues []interface{} `json:"condition_values"`
-				MaxLevel        int           `json:"max_level"`
-				Method          struct {
-					Name string `json:"name"`
-					URL  string `json:"url"`
-				} `json:"method"`
-				MinLevel int `json:"min_level"`
-			} `json:"encounter_details"`
-			MaxChance int `json:"max_chance"`
-			Version   struct {
-				Name string `json:"name"`
-				URL  string `json:"url"`
-			} `json:"version"`
-		} `json:"version_details"`
 	} `json:"pokemon_encounters"`
 }
 
@@ -90,8 +64,24 @@ func PrintEncounter(encounter *PokeEncounter) {
 	}
 }
 
-func ParseEncounter(data []byte) (encounter PokeEncounter, err error) {
-	if err = json.Unmarshal(data, &encounter); err != nil {
+func ParseEncounter(data []byte) (e PokeEncounter, err error) {
+	if err = json.Unmarshal(data, &e); err != nil {
+		return
+	}
+
+	return
+}
+
+func CatchPokemon(p Pokemon) (caught bool) {
+	roll := int(rand.Float64() * 300.0)
+	if p.BaseExperience < roll {
+		return true
+	}
+	return false
+}
+
+func ParsePokemon(data []byte) (p Pokemon, err error) {
+	if err = json.Unmarshal(data, &p); err != nil {
 		return
 	}
 

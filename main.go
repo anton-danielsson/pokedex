@@ -20,9 +20,10 @@ type cliCommand struct {
 }
 
 type config struct {
-	next  *string
-	prev  *string
-	cache pokecache.Cache
+	next     *string
+	prev     *string
+	cache    pokecache.Cache
+	pokemons map[string]pokeapi.Pokemon
 }
 
 func cleanInput(text string) []string {
@@ -74,6 +75,33 @@ func commandExplore(parameter string, c *config) error {
 	}
 
 	pokeapi.PrintEncounter(&encounter)
+
+	return nil
+}
+
+func commandCatch(parameter string, c *config) error {
+	if len(parameter) == 0 {
+		return errors.New("Must provide a name of pokemon to catch")
+	}
+	url := baseurl + "pokemon/" + parameter
+	data, err := getData(url, &c.cache)
+	if err != nil {
+		return err
+	}
+
+	pokemon, err := pokeapi.ParsePokemon(data)
+	if err != nil {
+		return errors.New("Invalid pokemon")
+	}
+	fmt.Printf("Throwing a Pokeball at %v...\n", parameter)
+
+	cought := pokeapi.CatchPokemon(pokemon)
+	if cought {
+		fmt.Printf("%v was caught!\n", parameter)
+		c.pokemons[parameter] = pokemon
+	} else {
+		fmt.Printf("%v escaped!\n", parameter)
+	}
 
 	return nil
 }
@@ -149,6 +177,11 @@ func getCommands() map[string]cliCommand {
 			description: "Explore a given map by name",
 			callback:    commandExplore,
 		},
+		"catch": {
+			name:        "catch",
+			description: "Try to catch a pokemon with name",
+			callback:    commandCatch,
+		},
 		"map": {
 			name:        "map",
 			description: "Next map",
@@ -174,6 +207,7 @@ func main() {
 	c := config{}
 
 	c.cache = *pokecache.NewCache(7 * time.Second)
+	c.pokemons = map[string]pokeapi.Pokemon{}
 
 	for {
 		fmt.Print("Pokedex > ")
