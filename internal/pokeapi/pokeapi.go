@@ -14,7 +14,22 @@ type Pokemon struct {
 	LocationAreaEncounters string `json:"location_area_encounters"`
 	Name                   string `json:"name"`
 	Order                  int    `json:"order"`
-	Weight                 int    `json:"weight"`
+	Stats                  []struct {
+		BaseStat int `json:"base_stat"`
+		Effort   int `json:"effort"`
+		Stat     struct {
+			Name string `json:"name"`
+			URL  string `json:"url"`
+		} `json:"stat"`
+	} `json:"stats"`
+	Types []struct {
+		Slot int `json:"slot"`
+		Type struct {
+			Name string `json:"name"`
+			URL  string `json:"url"`
+		} `json:"type"`
+	} `json:"types"`
+	Weight int `json:"weight"`
 }
 
 type PokeLocation struct {
@@ -86,4 +101,18 @@ func ParsePokemon(data []byte) (p Pokemon, err error) {
 	}
 
 	return
+}
+
+func PrintPokemon(p *Pokemon) {
+	fmt.Printf("Name: %v\n", p.Name)
+	fmt.Printf("Weight: %v\n", p.Height)
+	fmt.Printf("Height: %v\n", p.Weight)
+	fmt.Println("Stats:")
+	for _, stat := range p.Stats {
+		fmt.Printf("  -%v: %v\n", stat.Stat.Name, stat.BaseStat)
+	}
+	fmt.Println("Types:")
+	for _, t := range p.Types {
+		fmt.Printf("  - %v\n", t.Type.Name)
+	}
 }

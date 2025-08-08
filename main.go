@@ -106,6 +106,22 @@ func commandCatch(parameter string, c *config) error {
 	return nil
 }
 
+func commandInspect(parameter string, c *config) error {
+	if len(parameter) == 0 {
+		return errors.New("Must provide a name of pokemon to inspect")
+	}
+
+	pokemon, has := c.pokemons[parameter]
+
+	if !has {
+		fmt.Println("you have not caught that pokemon")
+	} else {
+		pokeapi.PrintPokemon(&pokemon)
+	}
+
+	return nil
+}
+
 func commandMap(parameter string, c *config) error {
 	url := ""
 	if c.next != nil {
@@ -181,6 +197,11 @@ func getCommands() map[string]cliCommand {
 			name:        "catch",
 			description: "Try to catch a pokemon with name",
 			callback:    commandCatch,
+		},
+		"inspect": {
+			name:        "inpspect",
+			description: "View informaiton about pokemon in dex",
+			callback:    commandInspect,
 		},
 		"map": {
 			name:        "map",
