@@ -58,7 +58,7 @@ func commandMap(c *config) error {
 	if c.next != nil {
 		return printLocations(*c.next, c)
 	} else {
-		return printLocations("https://pokeapi.co/api/v2/location/", c)
+		return printLocations("https://pokeapi.co/api/v2/location-area/", c)
 	}
 }
 
@@ -66,7 +66,8 @@ func commandMapBack(c *config) error {
 	if c.prev != nil {
 		return printLocations(*c.prev, c)
 	} else {
-		return printLocations("https://pokeapi.co/api/v2/location/", c)
+		fmt.Println("you're on the first page")
+		return nil
 	}
 }
 
