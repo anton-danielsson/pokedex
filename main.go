@@ -122,6 +122,15 @@ func commandInspect(parameter string, c *config) error {
 	return nil
 }
 
+func commandPokedex(parameter string, c *config) error {
+	fmt.Println("Your Pokedex:")
+	for _, v := range c.pokemons {
+		fmt.Printf(" - %v\n", v.Name)
+	}
+
+	return nil
+}
+
 func commandMap(parameter string, c *config) error {
 	url := ""
 	if c.next != nil {
@@ -202,6 +211,11 @@ func getCommands() map[string]cliCommand {
 			name:        "inpspect",
 			description: "View informaiton about pokemon in dex",
 			callback:    commandInspect,
+		},
+		"pokedex": {
+			name:        "pokedex",
+			description: "List caught pokemons",
+			callback:    commandPokedex,
 		},
 		"map": {
 			name:        "map",
